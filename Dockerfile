@@ -1,20 +1,16 @@
-# ---------- Build stage ----------
-FROM maven:3.9-eclipse-temurin-21 AS build
+# Stage: Run the Spring Boot app
+# Use Java 21 runtime to match compiled JAR
+FROM eclipse-temurin:21-jdk
+
+# Set working directory
 WORKDIR /app
 
-COPY pom.xml .
-# Cache deps to speed up rebuilds
-RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests dependency:go-offline
+# Copy the locally built jar from target folder
+COPY target/*.jar app.jar
 
-COPY src ./src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -DskipTests clean install package
+# Expose backend port
+EXPOSE 8080
 
-# ---------- Run stage ----------
-FROM eclipse-temurin:21-jre-alpine
-WORKDIR /app
+# Run Spring Boot application
+ENTRYPOINT ["java","-jar","app.jar"]
 
-COPY --from=build /app/target/*.jar app.jar
-
-ENV JAVA_OPTS=""
-EXPOSE 8081
-ENTRYPOINT ["sh","-c","java $JAVA_OPTS -jar app.jar"]
